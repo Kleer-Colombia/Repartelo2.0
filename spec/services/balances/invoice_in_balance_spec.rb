@@ -52,6 +52,20 @@ describe 'Factura en un balance' do
       expect(balance.reload.editable).to be true
     end
 
+    it 'con una factura pagada y otra sin pagar, no cierra ni crea saldos y nombra solo la impaga' do
+      paid = create_sales_invoice('F1')
+      paid.create_payment!(paid_on: Date.current, amount: 1, source: 'repartelo')
+      use_in_balance(balance, paid)
+      use_in_balance(balance, create_sales_invoice('F2'))
+
+      command = nil
+      expect { command = CloseBalance.new(balance.id).call }.not_to change(Saldo, :count)
+
+      expect(command).not_to be_success
+      expect(command.errors[:messages].first).to include('marcalas en Pagos (F2)')
+      expect(balance.reload.editable).to be true
+    end
+
     it 'una factura anulada bloquea el cierre con un mensaje para sacarla' do
       use_in_balance(balance, create_sales_invoice('F1', annulled_by: 'NC 1'))
       command = CloseBalance.new(balance.id).call
