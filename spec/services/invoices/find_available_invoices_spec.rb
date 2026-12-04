@@ -2,6 +2,8 @@ require 'rails_helper'
 require 'support/sales_invoice_helpers'
 
 describe FindAvailableInvoices do
+  include ActiveSupport::Testing::TimeHelpers
+
   def numbers
     command = FindAvailableInvoices.new(sync: false).call
     expect(command).to be_success
@@ -24,5 +26,15 @@ describe FindAvailableInvoices do
 
     result = FindAvailableInvoices.new(sync: false).call.result[:invoices]
     expect(result.map { |i| [i[:number], i[:percentageUsed]] }).to eq [['B1', 40.0]]
+  end
+
+  it 'el corte de los 12 meses se calcula en hora de Colombia' do
+    # 2026-12-05 02:00 UTC es el 4 de diciembre a las 21:00 en Colombia: el
+    # corte es el 2025-12-04 (en UTC daría el 5 y dejaría afuera la primera).
+    travel_to(Time.find_zone('UTC').parse('2026-12-05 02:00')) do
+      create_sales_invoice('C1', issue_date: Date.new(2025, 12, 4))
+      create_sales_invoice('C2', issue_date: Date.new(2025, 12, 3))
+      expect(numbers).to eq ['C1']
+    end
   end
 end

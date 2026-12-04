@@ -145,6 +145,21 @@ describe DriveInvoiceSync do
       DriveInvoiceSync.run_if_stale
     end
 
+    it 'con otra antigüedad máxima no lee si la última es más nueva' do
+      finished_run('full', 1.day.ago)
+      finished_run('incremental', 3.minutes.ago)
+      expect(DriveInvoiceSync).not_to receive(:new)
+      DriveInvoiceSync.run_if_stale(max_age: 5.minutes)
+    end
+
+    it 'con otra antigüedad máxima lee si la última es más vieja' do
+      finished_run('full', 1.day.ago)
+      finished_run('incremental', 3.minutes.ago)
+      sync_instance = instance_double(DriveInvoiceSync, call: :run)
+      expect(DriveInvoiceSync).to receive(:new).with(mode: 'incremental').and_return(sync_instance)
+      expect(DriveInvoiceSync.run_if_stale(max_age: 2.minutes)).to eq :run
+    end
+
     it 'sincroniza si ya hubo carga completa y la última corrida es vieja' do
       finished_run('full', 1.day.ago)
       sync_instance = instance_double(DriveInvoiceSync, call: :run)

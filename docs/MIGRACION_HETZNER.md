@@ -419,12 +419,29 @@ XML de cada factura y nota crédito. El XML es la factura electrónica DIAN
 |---|---|---|
 | Carpeta | `DRIVE_CONTABILIDAD_FOLDER_ID` (secreto en `.env.kamal`): id de la carpeta "Contabilidad", compartida como "cualquiera con el vínculo". Se lee **sin credenciales** (vista embebida + descarga pública). No va en el repo (es público). | `app/services/drive_invoices/` |
 | Estructura | `<año>/Facturas de venta/<mes>/<factura>/*.xml` y `<año>/Notas crédito/*.pdf`. Los nombres de meses y archivos no importan: se lee el contenido del XML. Solo se aceptan facturas emitidas por el NIT de Kleer (`KLEER_NIT`, por defecto 900957609). | `DriveInvoiceSync` |
-| Sincronización | Al abrir "Buscar factura" o Pagos, si la última lectura tiene más de 10 min: año actual y anterior, sin volver a leer carpetas ya leídas (~5 s). Botón "Leer Drive ahora" en Pagos. A mano: `bin/rails facturas:sync_drive` / `facturas:sync_drive_full` (todos los años, ~25 min). | `lib/tasks/facturas.rake` |
+| Sincronización | Año actual y anterior, sin volver a leer carpetas ya leídas (~8 s). Se lee sola (ver "Lectura sin que nadie la pida", abajo); además, al abrir "Buscar factura" o Pagos si la última lectura tiene más de 10 min, y con el botón "Leer Drive ahora" en Pagos. A mano: `bin/rails facturas:sync_drive` / `facturas:sync_drive_full` (todos los años, ~25 min). | `lib/tasks/facturas.rake` |
 | Notas crédito | Se lee el PDF y se busca el CUFE de la factura (la DIAN obliga a citarlo); respaldo: el número con prefijo. La factura citada queda **anulada** y no aparece ni en "Buscar factura" ni en Pagos. | `CreditNoteReader` |
 | Identificador | Las facturas se identifican por **número** (`FEKL10758`). `invoices.alegra_id` queda como referencia histórica. | migración `InvoiceNumberInsteadOfAlegraId` |
 | Buscar factura | Últimos `INVOICE_LOOKBACK_MONTHS` meses (12), no anuladas y no usadas al 100%, más las usadas en parte aunque sean viejas. | `FindAvailableInvoices` |
 | Pagos | Sección nueva: facturas pendientes → "Fue pagada" con fecha, monto y Retefuente / Reteica / Reteiva (0 a 3). **Las retenciones de los balances salen de acá** (antes venían de Alegra) y se aplican, prorrateadas, en los balances abiertos que usan la factura. Un balance solo se cierra con todas sus facturas pagadas. El pago de una factura usada en un balance cerrado no se puede cambiar. | `app/services/payments/` |
 | Migración desde Alegra | `bin/rails facturas:migrar_alegra` (después de `sync_drive_full`): completa el número en los balances y toma el estado de Alegra: cerrada → pagada (con sus retenciones), abierta → pendiente (con sus retenciones como sugerencia), anulada → anulada. Re-ejecutable: no pisa pagos cargados en Pagos. | `MigrateFromAlegra` |
+
+#### Lectura sin que nadie la pida (desde 2026-12)
+
+Para que una factura recién subida al Drive ya esté en "Buscar factura" sin
+esperar a que alguien abra el buscador (caso de Ginneth con la FEKL10760, el
+2026-12-02: la subió justo después de una lectura y no apareció hasta el día
+siguiente).
+
+| Tema | Cómo funciona |
+|---|---|
+| Por reloj | Cada `DRIVE_SYNC_EVERY_MINUTES` (5 en producción, 30 en staging, porque lee la misma carpeta), dentro de `DRIVE_SYNC_HOURS` (`7-19`: de 7:00 a 18:59) y `DRIVE_SYNC_DAYS` (`1-5`: lunes a viernes), **en hora de Colombia**. Vacío o `0` lo apaga. Variables en `env.clear` de `config/deploy.yml` / `deploy.staging.yml`: cambiarlas requiere deploy. |
+| Al iniciar sesión | Cada login encola una lectura en segundo plano (no demora el login), a cualquier hora, si la última tiene más de 2 minutos. |
+| Dónde corre | Un hilo dentro de cada proceso de Puma, arrancado desde `config/puma.rb` (`on_worker_boot`, u `on_booted` si Puma corre en un solo proceso). Entre procesos se reparten el turno con un advisory lock de Postgres: una sola lectura por intervalo. El pool de la base tiene 2 conexiones extra para esto. |
+| Hora | Servidor, contenedor, Rails y Postgres están en **UTC** y la app no fija `config.time_zone`: todo lo que dependa del día u hora local usa `ColombiaTime` (también el corte de 12 meses del buscador, el año por defecto de Pagos y los años que revisa la lectura). |
+| Historial | Cada lectura deja una fila en `drive_sync_runs`; las incrementales de más de 90 días se borran solas. La carga completa no se borra nunca (`full_sync_done?` la necesita). |
+| Diagnóstico | `kamal app logs \| grep DriveSyncScheduler`: al arrancar, una línea por proceso con la configuración; después, una por lectura ("reloj: N nuevas, M carpetas, X s"). |
+| Si Google frena | La lectura queda con error, el buscador avisa "No se pudo leer el Drive" y muestra las facturas ya cargadas. Subir el intervalo o apagarlo y desplegar. |
 
 Pasaje a un ambiente (staging primero, como siempre):
 

@@ -9,6 +9,9 @@ module Api
           validate_parameters [:username,:password], params do
             token_command = AuthenticateUserCommand.call(*params.slice(:username, :password).values)
             if token_command.success?
+              # Al iniciar sesión se traen del Drive las facturas nuevas, en
+              # segundo plano (DriveSyncScheduler).
+              DriveSyncScheduler.kick
               send_response({ token: token_command.result }, :ok)
             else
               halt_message( token_command.errors[:base][0] , :unauthorized)

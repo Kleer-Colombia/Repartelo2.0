@@ -8,7 +8,7 @@ class FindPayments
 
   def initialize(data)
     @status = data[:status].to_s
-    @year = data[:year].presence&.to_i || Date.current.year
+    @year = data[:year].presence&.to_i || ColombiaTime.today.year
     @sync = data.fetch(:sync, true)
   end
 

@@ -54,3 +54,17 @@ environment ENV.fetch("RAILS_ENV") { "development" }
 
 # Allow puma to be restarted by `rails restart` command.
 plugin :tmp_restart
+
+# Lectura periódica del Drive de contabilidad (DriveSyncScheduler): un hilo en
+# cada proceso que atiende pedidos. `rails server` carga la app en el proceso
+# principal antes de crear los procesos (WEB_CONCURRENCY), así que el hilo no
+# puede arrancar al cargar la app (quedaría en el principal, que no atiende):
+# arranca en cada proceso después de crearlo, o al terminar de arrancar si
+# Puma corre en un solo proceso (sin WEB_CONCURRENCY, como en desarrollo).
+on_worker_boot do
+  DriveSyncScheduler.start
+end
+
+on_booted do
+  DriveSyncScheduler.start if ENV.fetch("WEB_CONCURRENCY", "0").to_i.zero?
+end
