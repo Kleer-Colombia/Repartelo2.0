@@ -37,6 +37,19 @@ RSpec.describe 'Kleerers list', type: :request do
     expect(listed('ConSaldo').keys).to include('id', 'name', 'option')
   end
 
+  it 'rounds the total to cents, so a sub-cent remainder counts as zero' do
+    residue = Kleerer.create!(name: 'Residuo', option: option)
+    one_cent = Kleerer.create!(name: 'UnCentavo', option: option)
+    add_saldo(residue, 68_911_572.534)
+    add_saldo(residue, -68_911_572.53)
+    add_saldo(one_cent, 0.006)
+
+    get '/api/v1/kleerers/', headers: headers
+
+    expect(listed('Residuo')['saldo_total'].to_d).to eq(0)
+    expect(listed('UnCentavo')['saldo_total'].to_d).to eq(0.01)
+  end
+
   it 'keeps excluding KleerCo from the filtered list' do
     Kleerer.create!(name: 'KleerCo', option: option)
     Kleerer.create!(name: 'Otro', option: option)
