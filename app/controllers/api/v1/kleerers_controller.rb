@@ -15,13 +15,18 @@ module Api
 
       private
 
+      # saldo_total: current total balance of each kleerer (sum of all its
+      # saldos), computed in one grouped query. The Saldos screen uses it to
+      # hide the tabs of kleerers whose total is zero.
       def prepare_info(kleerers)
+        totals = Saldo.group(:kleerer_id).sum(:amount)
         data = []
         kleerers.each do |kleerer|
           kjson = {}
           kjson['id'] =  kleerer.id
           kjson['name'] =  kleerer.name
           kjson['option'] =  kleerer.option.name
+          kjson['saldo_total'] = totals.fetch(kleerer.id, 0)
           data << kjson
         end
         data
