@@ -8,13 +8,13 @@ GitHub; la operación (cómo se hace cada cosa) está en
 
 ## Publicado hoy
 
-Comprobado el 2026-11-27 con `kamal app version` / `kamal app version -d staging`.
+Producción comprobada el 2026-11-27 con `kamal app version`; staging, el 2026-12-04 con `kamal app version -d staging`.
 Al publicar, actualizar la fila del ambiente y agregar la entrada al registro de abajo.
 
 | Ambiente | URL | Versión (SHA de `main`) | Publicada | Base de datos | Verificación |
 |---|---|---|---|---|---|
 | Producción | https://r.kleer.la | `c0034ba` | 2026-11-27 | Migración más nueva: `20261127160000` (`CreateCounters`) | `/up` 200, home 200, logs sin errores de la app. |
-| Staging | https://qa.r.kleer.la | `c0034ba` | 2026-11-27 | **Copia de producción** del 2026-11-27 (30 tablas, 28.664 filas, idénticas) | `/up` 200, home 200. |
+| Staging | https://qa.r.kleer.la | `07b0172` | 2026-12-04 | **Copia de producción** del 2026-11-27, con las pruebas hechas después | `/up` 200, home 200, logs sin errores. |
 
 **Qué hay en `main` sin publicar** (se calcula, no se anota):
 
@@ -29,6 +29,19 @@ Lo más nuevo arriba. Cada entrada lleva: fecha, ambiente, SHA de `main`, PRs,
 migraciones y tareas corridas, verificación y quién dio el OK. Lo anterior
 al 2026-11-27 (y el detalle de cada día) está en la bitácora de
 [MIGRACION_HETZNER.md](MIGRACION_HETZNER.md#8-bitácora).
+
+### 2026-12-04 — staging: `07b0172` (PRs #66, #68 y #69)
+
+Saldos oculta las pestañas de kleerers con total en cero, redondeado a
+centavos (#66 y su corrección #69), y el Drive se lee por reloj y al iniciar
+sesión (#68). Sin migraciones. Pedido por Leo.
+
+- Antes corría `55134e7` (#66 y #68), desplegado por Pablo sin entrada en
+  este registro.
+- `kamal deploy -d staging` desde `main` (`07b0172`); el hook `pre-deploy`
+  lo dejó pasar.
+- `kamal app version -d staging` → `07b0172`; `/up` 200, home 200, sin
+  errores en las últimas 300 líneas de logs.
 
 ### 2026-11-27 — staging: base copiada de producción
 
