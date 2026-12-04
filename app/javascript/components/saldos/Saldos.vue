@@ -11,7 +11,7 @@
                      datos) recién la primera vez que se abre, en vez de
                      pedir los saldos de todos los kleerers al entrar. -->
                 <el-tab-pane lazy v-for="kleerer in visibleKleerers" :key="kleerer.name" v-bind:label="kleerer.name" v-bind:name="kleerer.name">
-                  <saldos-detail v-bind:kleerer="kleerer"/>
+                  <saldos-detail v-bind:kleerer="kleerer" @saldo-added="loadKleerers"/>
                 </el-tab-pane>
               </el-tabs>
             </el-card>
@@ -53,7 +53,12 @@
       }
     },
     created: function () {
-      kleerersConnector.getKleerers(this)
+      this.loadKleerers()
+    },
+    methods: {
+      loadKleerers () {
+        kleerersConnector.getKleerers(this)
+      }
     }
   }
   </script>

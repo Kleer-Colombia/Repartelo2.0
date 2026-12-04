@@ -153,6 +153,8 @@
       },
       updatesaldo () {
         saldosConnector.find(this, this.kleerer.id)
+        // Lets Saldos reload each kleerer's total, which decides tab visibility.
+        this.$emit('saldo-added')
       },
       routeTo (route) {
         router.push(route)
