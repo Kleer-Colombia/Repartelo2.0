@@ -21,6 +21,9 @@ env:
     # Un solo proceso de Puma: staging tiene poco tráfico y comparte los 4GB
     # de RAM con producción.
     WEB_CONCURRENCY: 1
+    # Lee la misma carpeta del Drive que producción: más espaciado, para no
+    # duplicar las consultas a Google (ver config/deploy.yml).
+    DRIVE_SYNC_EVERY_MINUTES: 30
 
 # Registro A qa.r.kleer.la -> 2.29.193.202. El host es lo que le permite a
 # kamal-proxy servir staging y producción en la misma IP.

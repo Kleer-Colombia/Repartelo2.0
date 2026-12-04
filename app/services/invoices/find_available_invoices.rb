@@ -19,7 +19,7 @@ class FindAvailableInvoices
     partial = used.select { |_, pct| pct < 100 }.keys
 
     scope = SalesInvoice.not_annulled.includes(:payment)
-    invoices = scope.where('issue_date >= ?', months.months.ago.to_date).or(scope.where(number: partial))
+    invoices = scope.where('issue_date >= ?', ColombiaTime.today.months_ago(months)).or(scope.where(number: partial))
                     .order(issue_date: :desc, number: :desc)
                     .reject { |invoice| used.fetch(invoice.number, 0) >= 100 }
 

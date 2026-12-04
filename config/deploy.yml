@@ -43,6 +43,13 @@ env:
     # "Buscar factura" en un balance muestra las facturas de estos últimos
     # meses (app/services/invoices/find_available_invoices.rb).
     INVOICE_LOOKBACK_MONTHS: 12
+    # Lectura del Drive por reloj (app/services/drive_invoices/
+    # drive_sync_scheduler.rb), en hora de Colombia: cada 5 minutos, de
+    # lunes a viernes de 7:00 a 18:59. Vacío o 0 la apaga. Además se lee al
+    # iniciar sesión, a cualquier hora.
+    DRIVE_SYNC_EVERY_MINUTES: 5
+    DRIVE_SYNC_HOURS: "7-19"
+    DRIVE_SYNC_DAYS: "1-5"
   secret:
     - SECRET_KEY_BASE
     - DATABASE_URL

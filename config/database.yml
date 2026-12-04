@@ -21,7 +21,9 @@ default: &default
   host: <%= ENV['PG_HOST'] %>
   username: <%= ENV['POSTGRES_USERNAME'] %>
   password: <%= ENV['POSTGRES_PASSWORD'] %>
-  pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 }.to_i %>
+  # Una conexión por hilo de Puma, más dos para las lecturas del Drive en
+  # segundo plano (el reloj y la del inicio de sesión, DriveSyncScheduler).
+  pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 }.to_i + 2 %>
 
 
 development: &development

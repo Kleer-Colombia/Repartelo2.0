@@ -37,18 +37,22 @@ class DriveInvoiceSync
   end
 
   # Para consultas desde la app: sincroniza solo si la última corrida tiene
-  # más de STALE_AFTER. Devuelve la corrida (nueva o la última) o nil si el
-  # Drive no está configurado.
-  def self.run_if_stale
+  # más de `max_age`. Devuelve la corrida (nueva o la última) o nil si el
+  # Drive no está configurado. La lectura por reloj y al iniciar sesión
+  # (DriveSyncScheduler) usa las mismas condiciones.
+  def self.run_if_stale(max_age: STALE_AFTER)
     return nil unless configured?
     # Antes de la carga completa (rake facturas:sync_drive_full) una lectura
     # incremental baja dos años de XML: no se hace dentro de un request.
-    return DriveSyncRun.last_finished unless full_sync_done?
-
-    last = DriveSyncRun.last_finished
-    return last if last && last.finished_at > STALE_AFTER.ago
+    return DriveSyncRun.last_finished unless full_sync_done? && stale?(max_age)
 
     new(mode: 'incremental').call
+  end
+
+  # La última lectura terminada tiene más de `max_age` (o no hay ninguna).
+  def self.stale?(max_age)
+    last = DriveSyncRun.last_finished
+    last.nil? || last.finished_at <= max_age.ago
   end
 
   def self.full_sync_done?
@@ -56,7 +60,7 @@ class DriveInvoiceSync
                 .where("NOT (summary ? 'skipped')").exists?
   end
 
-  def initialize(mode: 'incremental', client: DriveFolderClient.new, today: Date.current)
+  def initialize(mode: 'incremental', client: DriveFolderClient.new, today: ColombiaTime.today)
     raise ArgumentError, "modo inválido: #{mode}" unless %w[incremental full].include?(mode)
 
     @mode = mode

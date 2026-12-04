@@ -19,6 +19,13 @@ RSpec.describe 'Login de la API', type: :request do
     expect(JSON.parse(response.body).dig('response', 'token')).to be_present
   end
 
+  it 'al iniciar sesión encola la lectura del Drive; con credenciales malas, no' do
+    allow(DriveInvoiceSync).to receive(:configured?).and_return(true)
+    expect { login('login-test@example.com', 'mala') }.not_to have_enqueued_job(DriveSyncJob)
+    expect { login('login-test@example.com', 'una-clave-larga-123') }.to have_enqueued_job(DriveSyncJob)
+    expect(response).to have_http_status(:ok)
+  end
+
   it 'si falta un parámetro responde 400 (antes 500)' do
     post '/api/v1/login', params: { username: 'login-test@example.com' }.to_json, headers: headers
     expect(response).to have_http_status(:bad_request)
